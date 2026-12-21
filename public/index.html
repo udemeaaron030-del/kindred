@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KINDRED — matches minds, not photos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#000003; --ink2:#06070d; --card:#0b0d17; --line:#1b2033;
+    --cream:#ebe7ea; --mute:#8a8ea3; --amber:#2f7bff; --rose:#ff6b8b; --mint:#7ee0b5;
+    --glow: radial-gradient(circle at 50% 0%, rgba(255,179,71,.18), transparent 60%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:var(--ink); color:var(--cream);
+    font-family:'Outfit',system-ui,sans-serif;
+    display:flex; justify-content:center; align-items:flex-start;
+    min-height:100vh; overflow-x:hidden;
+  }
+  body::before{content:"";position:fixed;inset:0;background:
+    radial-gradient(520px 520px at -8% -10%, rgba(20,70,230,.38), rgba(10,30,120,.12) 45%, transparent 70%),
+    radial-gradient(560px 560px at 108% 108%, rgba(20,70,230,.38), rgba(10,30,120,.12) 45%, transparent 70%);
+    pointer-events:none}
+  .app{position:relative;width:100%;max-width:440px;min-height:100vh;padding:28px 22px 40px;display:flex;flex-direction:column}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
+  .logo{display:flex;align-items:center;gap:9px;font-weight:500;font-size:19px;letter-spacing:-.01em}
+  .logo .mark{width:30px;height:auto}
+  .quota{font-size:11px;color:var(--mute);border:1px solid var(--line);padding:6px 10px;border-radius:99px}
+  .quota b{color:var(--amber);font-weight:600}
+
+  .screen{display:none;flex:1;flex-direction:column;animation:in .5s ease both}
+  .screen.on{display:flex}
+  @keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+  h1{font-weight:300;font-size:33px;line-height:1.08;letter-spacing:-.02em;text-align:center}
+  h1 em{font-style:normal;font-weight:500;color:var(--amber)}
+  h2{font-weight:400;font-size:28px;line-height:1.15;letter-spacing:-.01em}
+  .sub{color:var(--mute);font-size:15px;line-height:1.55;margin-top:16px}
+  .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);margin:26px 0 10px}
+
+  .btn{appearance:none;border:0;cursor:pointer;font:inherit;font-weight:600;font-size:16px;
+    padding:17px 22px;border-radius:16px;width:100%;transition:transform .15s, opacity .2s, background .2s}
+  .btn:active{transform:scale(.98)}
+  .btn.primary{background:var(--amber);color:#fff;box-shadow:0 10px 30px -10px rgba(47,123,255,.7)}
+  .btn.primary:disabled{opacity:.35;cursor:not-allowed}
+  .btn.ghost{background:transparent;color:var(--cream);border:1px solid var(--line)}
+  .btn.x{background:var(--cream);color:var(--ink)}
+  .stack{display:flex;flex-direction:column;gap:10px;margin-top:auto;padding-top:28px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:var(--ink2);color:var(--cream);padding:10px 14px;border-radius:99px;
+    font:inherit;font-size:14px;cursor:pointer;transition:all .15s}
+  .chip.sel{background:var(--amber);color:#fff;border-color:var(--amber)}
+
+  .check{display:flex;gap:12px;align-items:flex-start;font-size:13px;color:var(--mute);margin-top:22px;cursor:pointer;line-height:1.45}
+  .check input{accent-color:var(--amber);width:18px;height:18px;margin-top:1px}
+
+  input[type=text]{width:100%;background:var(--ink2);border:1px solid var(--line);color:var(--cream);font:inherit;font-size:15px;
+    padding:15px 16px;border-radius:14px;outline:none}
+  input[type=text]:focus{border-color:var(--amber)}
+
+  /* landing */
+  .orbs{position:relative;height:200px;margin:10px 0 30px}
+  .orb{position:absolute;width:130px;height:130px;border-radius:50%;filter:blur(.5px);mix-blend-mode:screen;top:35px}
+  .orb.a{left:calc(50% - 110px);background:radial-gradient(circle at 35% 35%, #ffd59a, var(--amber) 45%, transparent 72%);animation:drift 6s ease-in-out infinite}
+  .orb.b{left:calc(50% - 20px);background:radial-gradient(circle at 35% 35%, #ffc1cf, var(--rose) 45%, transparent 72%);animation:drift 6s ease-in-out infinite reverse}
+  @keyframes drift{50%{transform:translateX(18px)}}
+  .tag{color:var(--mute);font-size:13px;text-align:center;margin-top:14px;letter-spacing:.04em}
+  .hero{display:flex;flex-direction:column;align-items:center;margin:6px 0 30px}
+  .hero .mark{width:150px;height:auto}
+  .hero .wordmark{font-size:62px;margin-top:18px}
+  .hero .tagline{font-size:13px;margin-top:12px}
+  .sub.c{text-align:center}
+
+  /* matching */
+  .finding{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .pulse{width:120px;height:120px;border-radius:50%;border:1px solid var(--amber);position:relative;margin-bottom:34px}
+  .pulse::before,.pulse::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1px solid var(--amber);animation:ring 2.2s ease-out infinite}
+  .pulse::after{animation-delay:1.1s}
+  @keyframes ring{to{transform:scale(2.2);opacity:0}}
+  .pulse .dot{position:absolute;inset:22px;display:grid;place-items:center}
+  .pulse .dot .mark{width:76px;height:auto}
+  .status{color:var(--mute);font-size:14px;margin-top:10px;min-height:20px}
+
+  /* questions */
+  .progress{display:flex;gap:6px;margin-bottom:26px}
+  .progress i{flex:1;height:3px;border-radius:3px;background:var(--line);transition:background .3s}
+  .progress i.done{background:var(--amber)}
+  .qmeta{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:14px}
+  .qtype{color:#6aa3ff;letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+  .opts{display:flex;flex-direction:column;gap:10px;margin-top:26px}
+  .opt{text-align:left;background:var(--card);border:1px solid var(--line);color:var(--cream);font:inherit;font-size:16px;
+    padding:18px;border-radius:16px;cursor:pointer;transition:all .15s;display:flex;justify-content:space-between;align-items:center}
+  .opt:hover{border-color:#4a4163}
+  .opt.sel{border-color:var(--amber);background:rgba(47,123,255,.1)}
+  .opt .k{font-size:12px;color:var(--mute);border:1px solid var(--line);width:26px;height:26px;border-radius:8px;display:grid;place-items:center;flex:none;margin-left:12px}
+  .opt.sel .k{background:var(--amber);color:#fff;border-color:var(--amber)}
+  .typing{font-size:12px;color:var(--mute);margin-top:18px;display:flex;align-items:center;gap:8px}
+  .typing b{display:inline-flex;gap:3px}
+  .typing b i{width:5px;height:5px;border-radius:50%;background:var(--mute);animation:bl 1.2s infinite}
+  .typing b i:nth-child(2){animation-delay:.2s}.typing b i:nth-child(3){animation-delay:.4s}
+  @keyframes bl{50%{opacity:.2}}
+
+  /* reveal */
+  .scorewrap{display:flex;flex-direction:column;align-items:center;text-align:center;margin:4px 0 22px}
+  .ring{position:relative;width:190px;height:190px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .num b{font-size:58px;font-weight:500;line-height:1}
+  .ring .num small{font-size:11px;letter-spacing:.2em;color:var(--mute);margin-top:6px}
+  .verdict{font-size:26px;font-weight:300;margin-top:18px}
+  .verdict em{color:var(--amber);font-style:normal;font-weight:500}
+  .rows{display:flex;flex-direction:column;gap:10px}
+  .row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .row .q{font-size:12px;color:var(--mute);margin-bottom:8px;line-height:1.4}
+  .row .a{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;font-size:13.5px}
+  .row .a span:last-child{text-align:right}
+  .row .m{font-size:11px;padding:4px 8px;border-radius:99px;font-weight:600}
+  .row .m.y{background:rgba(126,224,181,.14);color:var(--mint)}
+  .row .m.n{background:rgba(255,107,139,.12);color:var(--rose)}
+  .who{display:flex;justify-content:space-between;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin:0 4px 8px}
+
+  .note{font-size:12px;color:var(--mute);text-align:center;margin-top:12px;line-height:1.5}
+  .lock{display:flex;gap:10px;align-items:center;background:var(--ink2);border:1px dashed var(--line);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--mute);margin-top:14px}
+  .lock b{color:var(--amber)}
+
+  /* connect */
+  .handles{display:flex;align-items:center;justify-content:center;gap:14px;margin:30px 0}
+  .handle{background:var(--card);border:1px solid var(--line);padding:14px 16px;border-radius:14px;font-size:15px;min-width:130px;text-align:center}
+  .handle.blur{filter:blur(6px);user-select:none}
+  .link{font-size:22px;color:var(--amber)}
+
+  canvas{width:100%;border-radius:18px;border:1px solid var(--line);margin-top:8px}
+  .hero~h1,.hero~.sub{animation:in .8s ease 2.6s both}
+  .mark{overflow:visible;display:block}
+  .mark *{transform-box:fill-box;transform-origin:center}
+  .mark.play .k-h1{animation:pop .7s cubic-bezier(.3,1.6,.5,1) both}
+  .mark.play .k-h2{animation:pop .7s cubic-bezier(.3,1.6,.5,1) .15s both}
+  .mark.play .k-body{animation:rise .75s cubic-bezier(.2,.9,.2,1) .35s both}
+  .mark.play .k-arm{animation:swipe .8s cubic-bezier(.2,.9,.2,1) .55s both}
+  .mark.play .k-tri{animation:fade .5s ease .85s both}
+  .mark.play .k-leg{animation:wipe 1s cubic-bezier(.65,0,.35,1) .8s both}
+  .mark.play.idle .k-h1{animation:pop .7s cubic-bezier(.3,1.6,.5,1) both, leanR 3.2s ease-in-out 2.2s infinite}
+  .mark.play.idle .k-h2{animation:pop .7s cubic-bezier(.3,1.6,.5,1) .15s both, leanL 3.2s ease-in-out 2.2s infinite}
+  .mark.play{animation:glow 3.2s ease-in-out 1.9s infinite}
+  @keyframes pop{0%{transform:scale(0) translateY(-40px);opacity:0}100%{transform:none;opacity:1}}
+  @keyframes rise{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+  @keyframes swipe{from{transform:translate(120px,-40px) skewX(-12deg);opacity:0}to{transform:none;opacity:1}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes leanR{50%{transform:translateX(10px)}}
+  @keyframes leanL{50%{transform:translateX(-10px)}}
+  @keyframes glow{0%,100%{filter:drop-shadow(0 0 0 rgba(26,107,255,0))}50%{filter:drop-shadow(0 0 22px rgba(26,107,255,.55))}}
+  .wordmark{font-family:'Outfit',sans-serif;font-weight:500;letter-spacing:-.02em;color:#ebe7ea;display:flex;align-items:flex-start;justify-content:center;line-height:1}
+  .wordmark span{display:inline-block}
+  .wordmark sup{font-size:.18em;font-weight:400;margin-left:.15em;margin-top:.1em;opacity:.8}
+  .play-words .wordmark span{animation:letter .7s cubic-bezier(.2,.9,.2,1) both}
+  .play-words .wordmark sup{animation:fade .6s ease 2s both}
+  @keyframes letter{from{transform:translateY(.5em);opacity:0;filter:blur(6px)}to{transform:none;opacity:1;filter:none}}
+  .tagline{font-family:'Outfit',sans-serif;font-weight:300;letter-spacing:.38em;color:#d9d5d8;text-align:center}
+  .tagline b{font-weight:300;color:#2f7bff}
+  .play-words .tagline{animation:tag 1.1s ease 2s both}
+  @keyframes tag{from{opacity:0;letter-spacing:.9em}to{opacity:1;letter-spacing:.38em}}
+  .demo{text-align:center;margin-top:22px;font-size:10px;color:#3a3f55;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+  .quota .live{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mint);margin-right:6px;box-shadow:0 0 0 0 rgba(126,224,181,.6);animation:live 2s infinite}
+  @keyframes live{70%{box-shadow:0 0 0 7px rgba(126,224,181,0)}100%{box-shadow:0 0 0 0 rgba(126,224,181,0)}}
+  .quota.off .live{background:var(--rose);animation:none}
+  .where{display:inline-flex;align-items:center;gap:8px;background:var(--ink2);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:13px;color:var(--cream);margin-top:18px}
+  .where .fl{font-size:18px;line-height:1}
+  .partner-bar{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:22px;font-size:13px}
+  .partner-bar .fl{font-size:20px;margin-right:8px;vertical-align:-3px}
+  .partner-bar small{color:var(--mute)}
+  .next{background:transparent;border:1px solid var(--line);color:var(--mute);font:inherit;font-size:13px;padding:8px 14px;border-radius:99px;cursor:pointer;white-space:nowrap}
+  .next:hover{color:var(--cream);border-color:var(--cream)}
+  .waitbox{margin-top:26px;text-align:center;color:var(--mute);font-size:14px}
+  .toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-200%);opacity:0;background:var(--card);border:1px solid var(--line);color:var(--cream);
+    padding:12px 18px;border-radius:14px;font-size:14px;z-index:9;transition:transform .35s cubic-bezier(.2,.9,.2,1);box-shadow:0 20px 40px -20px #000;max-width:90vw;text-align:center}
+  .toast.on{transform:translate(-50%,0);opacity:1}
+  .banner{background:rgba(47,123,255,.12);border:1px solid rgba(47,123,255,.4);color:var(--cream);border-radius:14px;padding:12px 14px;font-size:14px;text-align:center;margin-bottom:10px}
+  a.btn{display:block;text-align:center;text-decoration:none}
+  .rep{background:none;border:0;color:var(--mute);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .rep:hover{color:var(--rose)}
+  .modal{position:fixed;inset:0;background:rgba(0,0,3,.7);backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;z-index:8}
+  .modal.on{display:flex}
+  .sheet{width:100%;max-width:440px;background:var(--ink2);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:24px 22px 30px;animation:in .3s ease both}
+  .sheet h3{font-weight:400;font-size:22px;margin-bottom:6px}
+  .sheet p{color:var(--mute);font-size:13px;margin-bottom:16px}
+  .sheet .opt{width:100%;margin-bottom:8px;font-size:15px;padding:15px 16px}
+  .sheet .opt.block{border-style:dashed}
+</style>
+</head>
+<body>
+<div class="toast" id="toast"></div>
+<div class="modal" id="report-modal">
+  <div class="sheet">
+    <h3>Report this stranger</h3>
+    <p>They'll be skipped right away and you'll never be matched with them again. Reports stay anonymous.</p>
+    <button class="opt" data-reason="harassment">Harassment or creepy behaviour</button>
+    <button class="opt" data-reason="spam">Spam, scam or shilling</button>
+    <button class="opt" data-reason="underage">Seems under 18</button>
+    <button class="opt" data-reason="hate">Hate or slurs</button>
+    <button class="opt" data-reason="other">Something else</button>
+    <button class="opt block" data-reason="block">Just block, don't report</button>
+    <button class="btn ghost" id="report-cancel" style="margin-top:6px">Cancel</button>
+  </div>
+</div>
+<div class="app">
+  <div class="top">
+    <div class="logo"><span class="logo-slot"></span>Kindred</div>
+    <div class="quota" id="online-pill"><span class="live"></span><b id="online">–</b> online</div>
+  </div>
+
+  <!-- LANDING -->
+  <section class="screen on" id="s-land">
+    <div class="hero play-words" id="hero">
+      <span class="logo-slot" data-play></span>
+      <div class="wordmark"><span>K</span><span>i</span><span>n</span><span>d</span><span>r</span><span>e</span><span>d</span><sup>™</sup></div>
+      <div class="tagline">Find your <b>kindred.</b></div>
+    </div>
+    <h1>Most apps match faces.<br>We match <em>minds.</em></h1>
+    <p class="sub c">Get paired anonymously with a real stranger. You both answer five questions. If you're kindred, you choose whether to connect on X. If not, hit next. No hard feelings.</p>
+    <label class="check"><input type="checkbox" id="age"> I'm 18 or older and I'll be kind to the person on the other side.</label>
+    <div class="stack">
+      <button class="btn primary" id="go-start" disabled>Find my kindred</button>
+      <p class="tag">No photos. No bios. Just people who think like you.</p>
+    </div>
+  </section>
+
+  <!-- ABOUT YOU -->
+  <section class="screen" id="s-about">
+    <h2>Tell us who you are, and who you're looking for.</h2>
+    <div class="label">I am</div>
+    <div class="chips" data-group="me" data-single>
+      <button class="chip" data-v="m">A man</button><button class="chip" data-v="w">A woman</button><button class="chip" data-v="x">Rather not say</button>
+    </div>
+    <div class="label">Looking for</div>
+    <div class="chips" data-group="for">
+      <button class="chip">Dating</button><button class="chip">Friendship</button><button class="chip">Builders to collab with</button><button class="chip">Just good conversation</button>
+    </div>
+    <div class="label">Match me with</div>
+    <div class="chips" data-group="with" data-single>
+      <button class="chip" data-v="m">Men</button><button class="chip" data-v="w">Women</button><button class="chip" data-v="any">Anyone</button>
+    </div>
+    <div class="label">Your X handle <span style="text-transform:none;letter-spacing:0">(hidden until you both say yes)</span></div>
+    <input type="text" id="handle" placeholder="@yourhandle" autocomplete="off" maxlength="16">
+    <p class="note" style="text-align:left">Your match sees your country, never your city or handle.</p>
+    <div class="stack"><button class="btn primary" id="go-match" disabled>Pair me with a stranger</button></div>
+  </section>
+
+  <!-- SEARCHING -->
+  <section class="screen" id="s-match">
+    <div class="finding">
+      <div class="pulse"><div class="dot"><span class="logo-slot"></span></div></div>
+      <h2 id="match-title">Finding someone who thinks like you</h2>
+      <p class="status" id="match-status">Looking through who's online right now…</p>
+      <div class="where" id="my-where"></div>
+    </div>
+    <div class="stack"><button class="btn ghost" id="cancel">Stop searching</button></div>
+  </section>
+
+  <!-- QUESTIONS -->
+  <section class="screen" id="s-q">
+    <div class="partner-bar">
+      <span><span class="fl" id="q-flag"></span><span id="q-country">Stranger</span> <small id="q-progress">· answering…</small></span>
+      <span style="display:flex;gap:10px;align-items:center"><button class="rep" data-report>Report</button><button class="next" data-next>Next ›</button></span>
+    </div>
+    <div class="progress" id="prog"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="qmeta"><span class="qtype" id="qtype">Deep</span><span id="qcount">1 of 5</span></div>
+    <h2 id="qtext"></h2>
+    <div class="opts" id="opts"></div>
+    <div class="waitbox" id="waitbox" hidden>
+      <div class="typing" style="justify-content:center"><b><i></i><i></i><i></i></b> <span id="wait-text">Waiting for them to finish…</span></div>
+    </div>
+  </section>
+
+  <!-- REVEAL -->
+  <section class="screen" id="s-reveal">
+    <div class="scorewrap">
+      <div class="ring">
+        <svg width="190" height="190" viewBox="0 0 190 190">
+          <circle cx="95" cy="95" r="84" fill="none" stroke="#1b2033" stroke-width="8"/>
+          <circle id="arc" cx="95" cy="95" r="84" fill="none" stroke="url(#g)" stroke-width="8" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="527.8" style="transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)"/>
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ebe7ea"/><stop offset="1" stop-color="#2f7bff"/></linearGradient></defs>
+        </svg>
+        <div class="num"><b id="score">0</b><small>% KINDRED</small></div>
+      </div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="who"><span>You</span><span id="who-them">Stranger</span></div>
+    <div class="rows" id="rows"></div>
+    <div class="stack" id="reveal-actions"></div>
+  </section>
+
+  <!-- CONNECT -->
+  <section class="screen" id="s-connect">
+    <h2 id="c-title">Waiting for them to say yes…</h2>
+    <p class="sub" id="c-sub">Your handle stays hidden until you both tap connect.</p>
+    <div class="handles">
+      <div class="handle" id="h-me">@you</div>
+      <div class="link">⟷</div>
+      <div class="handle blur" id="h-them">@hidden</div>
+    </div>
+    <div class="stack" id="c-actions"></div>
+  </section>
+
+  <!-- SHARE -->
+  <section class="screen" id="s-share">
+    <h2>Brag a little.</h2>
+    <p class="sub">Your share card is ready for X. No names and no handles, just the vibe.</p>
+    <canvas id="card" width="1080" height="1350"></canvas>
+    <div class="stack">
+      <button class="btn primary" id="dl">Download card</button>
+      <button class="btn ghost" id="back-from-share">Back</button>
+    </div>
+  </section>
+  <div class="demo">Live · press Esc for next</div>
+</div>
+
+<script>
+const LOGO_SVG = `<svg class="mark" viewBox="0 0 680 580" xmlns="http://www.w3.org/2000/svg" aria-label="Kindred">
+  <defs>
+    <linearGradient id="kw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1ebe8"/><stop offset="1" stop-color="#b9b3bd"/></linearGradient>
+    <linearGradient id="kb" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8cff"/><stop offset=".55" stop-color="#0a5cf0"/><stop offset="1" stop-color="#02134a"/></linearGradient>
+    <linearGradient id="kr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ece7e8"/><stop offset=".4" stop-color="#dfe0f0"/><stop offset=".7" stop-color="#5b8dff"/><stop offset="1" stop-color="#0a4fe6"/></linearGradient>
+    <linearGradient id="kt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8a96"/><stop offset="1" stop-color="#cfcad0"/></linearGradient>
+    <radialGradient id="kh2" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#4aa0ff"/><stop offset="1" stop-color="#0a5ae8"/></radialGradient>
+    <radialGradient id="kh1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c8c2c6"/></radialGradient>
+  </defs>
+  <g class="k-arm"><path d="M170 432 C235 335 300 240 378 192 C402 177 425 170 452 170 L600 170 C546 250 482 330 405 346 L302 346 C258 372 214 402 170 432 Z" fill="url(#kb)"/></g>
+  <g class="k-body"><path d="M48 168 L185 168 C240 168 276 206 293 262 C230 340 150 440 48 548 Z" fill="url(#kw)"/></g>
+  <g class="k-tri"><path d="M206 420 L278 552 L118 552 Z" fill="url(#kt)"/></g>
+  <g class="k-leg"><path d="M46 552 C140 440 240 342 345 342 C420 342 455 385 505 435 L634 552 L420 552 C385 503 342 442 288 426 C252 416 228 416 206 420 C172 442 142 482 114 552 Z" fill="url(#kr)"/></g>
+  <circle class="k-h1" cx="185" cy="90" r="62" fill="url(#kh1)"/>
+  <circle class="k-h2" cx="408" cy="92" r="62" fill="url(#kh2)"/>
+</svg>`;
+let logoN=0;
+function logoMarkup(extra){ logoN++; return LOGO_SVG.replace(/id="(k\w+)"/g,'id="$1_'+logoN+'"').replace(/url\(#(k\w+)\)/g,'url(#$1_'+logoN+')').replace('class="mark"','class="mark'+(extra||'')+'"'); }
+document.querySelectorAll('.logo-slot').forEach(el=>{ el.outerHTML = logoMarkup(el.hasAttribute('data-play')?' play idle':''); });
+document.querySelectorAll('#hero .wordmark span').forEach((s,i)=>s.style.animationDelay=(1.35+i*.07)+'s');
+const LOGO_IMG = new Image(); LOGO_IMG.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(LOGO_SVG.replace('class="mark"','class="mark" width="680" height="580"'));
+const $ = id => document.getElementById(id);
+const DEVICE = (()=>{ try { let d=localStorage.getItem('kindred_id'); if(!d){ d=[...crypto.getRandomValues(new Uint8Array(12))].map(b=>b.toString(36).padStart(2,'0')).join('').slice(0,24).replace(/[^a-z0-9]/g,'a'); localStorage.setItem('kindred_id',d);} return d; } catch { return Math.random().toString(36).slice(2,14)+Math.random().toString(36).slice(2,14); } })();
+const BLOCKED = (()=>{ try { return JSON.parse(localStorage.getItem('kindred_blocked')||'[]'); } catch { return []; } })();
+const state = { me:{}, handle:'', myCountry:null, partnerCountry:null, questions:[], qi:0, answers:[], theirs:[], score:0, kindred:false, phase:'idle', prevScreen:'s-reveal' };
+
+/* ---------- country helpers ---------- */
+const regionNames = (()=>{ try { return new Intl.DisplayNames(['en'],{type:'region'}); } catch { return null; } })();
+const flag = c => c ? String.fromCodePoint(...[...c.toUpperCase()].map(ch=>127397+ch.charCodeAt(0))) : '🌍';
+const cname = c => { if(!c) return 'Somewhere on Earth'; try { return regionNames ? regionNames.of(c) : c; } catch { return c; } };
+const esc = s => String(s).replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+function show(id){ document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on')); $(id).classList.add('on'); window.scrollTo(0,0); }
+let toastT; function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2600); }
+
+/* ---------- socket ---------- */
+let ws, retry = 0, pending = [];
+function connectWS(){
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws${location.search}`);
+  ws.onopen = () => { retry = 0; $('online-pill').classList.remove('off'); pending.splice(0).forEach(m=>ws.send(m));
+    if (state.phase==='searching' || state.phase==='matched') { toast('Reconnected. Finding someone new…'); find(); } };
+  ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } handle(m); };
+  ws.onclose = () => { $('online-pill').classList.add('off'); setTimeout(connectWS, Math.min(8000, 600 * 2 ** retry++)); };
+}
+function sendMsg(m){ const s = JSON.stringify(m); if (ws && ws.readyState === 1) ws.send(s); else pending.push(s); }
+
+function handle(m){
+  switch(m.t){
+    case 'hello':
+      state.myCountry = m.country; $('online').textContent = m.online;
+      $('my-where').innerHTML = `<span class="fl">${flag(m.country)}</span> You're in ${esc(cname(m.country))}`;
+      break;
+    case 'online': $('online').textContent = m.n; break;
+    case 'searching': state.phase='searching'; showSearching(); break;
+    case 'matched': onMatched(m); break;
+    case 'partner_progress': onPartnerProgress(m.n); break;
+    case 'reveal': onReveal(m); break;
+    case 'partner_wants_connect': onPartnerWants(); break;
+    case 'connected': onConnected(m.handle); break;
+    case 'partner_left': onPartnerLeft(); break;
+    case 'error': toast(m.msg); break;
+    case 'blocked_device': if(!BLOCKED.includes(m.device)){ BLOCKED.push(m.device); try{ localStorage.setItem('kindred_blocked', JSON.stringify(BLOCKED.slice(-200))); }catch{} } break;
+    case 'reported': toast(m.reason==='block' ? 'Blocked. Finding someone new…' : 'Thanks. Reported and blocked. Finding someone new…'); state.phase='searching'; showSearching(); break;
+    case 'banned': onBanned(); break;
+  }
+}
+
+/* ---------- landing + about ---------- */
+$('age').onchange = e => $('go-start').disabled = !e.target.checked;
+$('go-start').onclick = () => show('s-about');
+document.querySelectorAll('.chips').forEach(g=>{
+  g.addEventListener('click',e=>{
+    const c=e.target.closest('.chip'); if(!c) return;
+    if(g.hasAttribute('data-single')) g.querySelectorAll('.chip').forEach(x=>x!==c&&x.classList.remove('sel'));
+    c.classList.toggle('sel'); validateAbout();
+  });
+});
+$('handle').oninput = validateAbout;
+function validateAbout(){
+  const ok=['me','for','with'].every(n=>document.querySelector(`[data-group=${n}] .sel`)) && $('handle').value.replace(/[^A-Za-z0-9_]/g,'').length>0;
+  $('go-match').disabled=!ok;
+}
+$('go-match').onclick = () => {
+  state.me = { me: document.querySelector('[data-group=me] .sel').dataset.v, with: document.querySelector('[data-group=with] .sel').dataset.v };
+  state.handle = $('handle').value.replace(/[^A-Za-z0-9_]/g,'').slice(0,15);
+  find();
+};
+function find(){ if(state.phase==='banned') return; state.phase='searching'; showSearching(); sendMsg({ t:'find', ...state.me, handle: state.handle, device: DEVICE, blocked: BLOCKED }); }
+function next(){ if(!state.handle || state.phase==='banned') return; state.phase='searching'; showSearching(); sendMsg({ t:'next' }); }
+$('cancel').onclick = () => { sendMsg({t:'cancel'}); state.phase='idle'; show('s-about'); };
+document.addEventListener('click', e => { if (e.target.closest('[data-next]')) next(); });
+document.addEventListener('keydown', e => { if (e.key==='Escape' && ['matched','waiting','revealed','searching'].includes(state.phase)) next(); });
+
+function showSearching(){
+  show('s-match');
+  $('match-title').textContent = 'Finding someone who thinks like you';
+  const n = Number($('online').textContent) || 1;
+  $('match-status').textContent = n > 1 ? `${n} people online. Looking for your kind…` : `You're the first one here. Waiting for a stranger…`;
+}
+
+/* ---------- matched + questions ---------- */
+function onMatched(m){
+  state.phase='matched'; state.partnerCountry=m.partnerCountry; state.questions=m.questions;
+  state.qi=0; state.answers=[]; state.theirs=[]; state.partnerDone=0;
+  $('match-title').innerHTML = `Paired with a stranger from ${flag(m.partnerCountry)} ${esc(cname(m.partnerCountry))}`;
+  $('match-status').textContent = 'Five questions. Answer honestly.';
+  $('q-flag').textContent = flag(m.partnerCountry);
+  $('q-country').textContent = cname(m.partnerCountry);
+  $('q-progress').textContent = '· 0/5';
+  setTimeout(()=>{ if(state.phase==='matched'){ renderQ(); show('s-q'); } }, 1400);
+}
+function renderQ(){
+  const q=state.questions[state.qi];
+  $('waitbox').hidden=true; $('opts').hidden=false; $('qtext').hidden=false;
+  $('qtype').textContent=q.type; $('qcount').textContent=`${state.qi+1} of 5`; $('qtext').textContent=q.q;
+  [...$('prog').children].forEach((b,i)=>b.classList.toggle('done',i<state.qi));
+  const box=$('opts'); box.innerHTML=''; delete box.dataset.locked;
+  q.o.forEach((txt,i)=>{
+    const b=document.createElement('button'); b.className='opt';
+    b.innerHTML=`<span>${esc(txt)}</span><span class="k">${'ABCD'[i]}</span>`;
+    b.onclick=()=>pick(i,b); box.appendChild(b);
+  });
+}
+function pick(i,btn){
+  const box=$('opts'); if(box.dataset.locked) return; box.dataset.locked=1; btn.classList.add('sel');
+  state.answers.push(i); sendMsg({ t:'answer', qi: state.qi, a: i });
+  setTimeout(()=>{
+    if(state.phase!=='matched') return;
+    state.qi++;
+    if(state.qi<5) renderQ();
+    else { state.phase='waiting'; [...$('prog').children].forEach(b=>b.classList.add('done'));
+      $('opts').hidden=true; $('qtext').hidden=true; $('qcount').textContent='Done'; $('qtype').textContent='All answered';
+      $('waitbox').hidden=false; $('wait-text').textContent=`Waiting for them to finish… (${state.partnerDone}/5)`; }
+  },450);
+}
+function onPartnerProgress(n){
+  state.partnerDone=n; $('q-progress').textContent = n<5 ? `· ${n}/5` : '· done ✓';
+  if(state.phase==='waiting') $('wait-text').textContent=`Waiting for them to finish… (${n}/5)`;
+}
+
+/* ---------- reveal ---------- */
+function onReveal(m){
+  state.phase='revealed'; state.score=m.score; state.kindred=m.kindred; state.answers=m.mine; state.theirs=m.theirs; state.theyWant=false;
+  show('s-reveal');
+  $('who-them').textContent = `${flag(state.partnerCountry)} ${cname(state.partnerCountry)}`;
+  $('verdict').innerHTML = m.kindred ? "You're <em>kindred.</em>" : "Not kindred this time.";
+  $('rows').innerHTML = state.questions.map((q,i)=>{
+    const y=state.answers[i]===state.theirs[i];
+    return `<div class="row"><div class="q">${esc(q.q)}</div><div class="a"><span>${esc(q.o[state.answers[i]])}</span><span class="m ${y?'y':'n'}">${y?'MATCH':'CLASH'}</span><span>${esc(q.o[state.theirs[i]])}</span></div></div>`;
+  }).join('');
+  const arc=$('arc'), C=527.8; arc.style.transition='none'; arc.style.strokeDashoffset=C; arc.getBoundingClientRect(); arc.style.transition='';
+  requestAnimationFrame(()=>arc.style.strokeDashoffset=C*(1-state.score/100));
+  let n=0; const t=setInterval(()=>{ n+=2; if(n>=state.score){n=state.score;clearInterval(t)} $('score').textContent=n; },22);
+  renderRevealActions();
+}
+function renderRevealActions(){
+  const act=$('reveal-actions');
+  if(state.kindred){
+    act.innerHTML=`${state.theyWant?'<div class="banner">👀 They want to connect with you.</div>':''}
+      <button class="btn x" id="connect">Connect on X</button>
+      <button class="btn ghost" id="share1">Make a share card</button>
+      <button class="btn ghost" data-next>Next stranger ›</button>
+      <p class="note">They only see your handle if you both tap connect. · <button class="rep" data-report>Report</button></p>`;
+    $('connect').onclick=doConnect; $('share1').onclick=()=>{ state.prevScreen='s-reveal'; share(); };
+  } else {
+    act.innerHTML=`<button class="btn primary" data-next>Next stranger ›</button>
+      <p class="note">No hard feelings. Different minds, different nights. · <button class="rep" data-report>Report</button></p>`;
+  }
+}
+
+/* ---------- connect ---------- */
+function doConnect(){
+  state.phase='connecting'; sendMsg({t:'connect'});
+  show('s-connect');
+  $('c-title').textContent = state.theyWant ? 'Connecting…' : 'Waiting for them to say yes…';
+  $('c-sub').textContent='Your handle stays hidden until you both tap connect.';
+  $('h-me').textContent='@'+state.handle;
+  const them=$('h-them'); them.classList.add('blur'); them.textContent='@hidden_handle';
+  $('c-actions').innerHTML=`<button class="btn ghost" data-next>Skip, next stranger ›</button><p class="note"><button class="rep" data-report>Report</button></p>`;
+}
+function onPartnerWants(){
+  state.theyWant=true;
+  if(state.phase==='revealed'){ renderRevealActions(); toast('👀 They want to connect'); }
+}
+function onConnected(h){
+  state.phase='connected';
+  if(!$('s-connect').classList.contains('on')) doConnect(), state.phase='connected';
+  const them=$('h-them'); them.classList.remove('blur'); them.textContent='@'+h;
+  $('c-title').innerHTML="It's mutual. 🔥";
+  $('c-sub').textContent='Handles swapped. Go say hi on X. Start with your answer to question 1.';
+  $('c-actions').innerHTML=`<a class="btn x" href="https://x.com/${encodeURIComponent(h)}" target="_blank" rel="noopener">Open @${esc(h)} on X</a>
+    <button class="btn ghost" id="share2">Make a share card</button>
+    <button class="btn ghost" data-next>Find another kindred</button>`;
+  $('share2').onclick=()=>{ state.prevScreen='s-connect'; share(); };
+}
+
+/* ---------- partner left ---------- */
+function onPartnerLeft(){
+  if(state.phase==='connected' || state.phase==='idle') return;
+  if(state.phase==='revealed' || state.phase==='connecting'){
+    toast('They moved on. No hard feelings.');
+    state.phase='revealed-alone';
+    $('reveal-actions').innerHTML=`<button class="btn primary" data-next>Next stranger ›</button>
+      <button class="btn ghost" id="share3">Make a share card</button>`;
+    $('share3').onclick=()=>{ state.prevScreen='s-reveal'; share(); };
+    if($('s-connect').classList.contains('on')) show('s-reveal');
+    return;
+  }
+  toast('They skipped. Finding someone new…');
+  find();
+}
+$('back-from-share').onclick=()=>show(state.prevScreen);
+
+/* ---------- report / block ---------- */
+document.addEventListener('click', e => { if (e.target.closest('[data-report]')) $('report-modal').classList.add('on'); });
+$('report-cancel').onclick = () => $('report-modal').classList.remove('on');
+$('report-modal').onclick = e => { if (e.target.id==='report-modal') $('report-modal').classList.remove('on'); };
+document.querySelectorAll('#report-modal [data-reason]').forEach(b => b.onclick = () => {
+  $('report-modal').classList.remove('on');
+  sendMsg({ t:'report', reason: b.dataset.reason });
+});
+function onBanned(){
+  state.phase='banned'; show('s-match');
+  $('match-title').textContent='Taking a break';
+  $('match-status').textContent='A few people reported recent chats, so matching is paused for 24 hours. Be kind to the person on the other side.';
+  $('cancel').hidden=true;
+}
+function share(){
+  show('s-share');
+  const c=$('card'), x=c.getContext('2d'), W=1080, H=1350;
+  x.fillStyle='#000003'; x.fillRect(0,0,W,H);
+  const g1=x.createRadialGradient(-60,-60,0,-60,-60,620); g1.addColorStop(0,'rgba(20,70,230,.65)'); g1.addColorStop(.5,'rgba(10,30,120,.25)'); g1.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=g1; x.fillRect(0,0,W,H);
+  const g2=x.createRadialGradient(W+60,H+60,0,W+60,H+60,680); g2.addColorStop(0,'rgba(20,70,230,.65)'); g2.addColorStop(.5,'rgba(10,30,120,.25)'); g2.addColorStop(1,'rgba(0,0,0,0)');
+  x.fillStyle=g2; x.fillRect(0,0,W,H);
+  x.textAlign='center';
+  const draw=()=>{
+    x.drawImage(LOGO_IMG, W/2-150, 90, 120, 102);
+    x.fillStyle='#ebe7ea'; x.font='500 58px Outfit, sans-serif'; x.textAlign='left'; x.fillText('Kindred', W/2-14, 165); x.textAlign='center';
+    const cx=W/2, cy=530, r=225;
+    x.lineWidth=20; x.strokeStyle='#1b2033'; x.beginPath(); x.arc(cx,cy,r,0,Math.PI*2); x.stroke();
+    const rg=x.createLinearGradient(cx-r,cy-r,cx+r,cy+r); rg.addColorStop(0,'#ebe7ea'); rg.addColorStop(1,'#2f7bff');
+    x.strokeStyle=rg; x.lineCap='round'; x.beginPath(); x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*state.score/100); x.stroke();
+    x.fillStyle='#ebe7ea'; x.font='300 170px Outfit, sans-serif'; x.fillText(state.score+'%',cx,cy+58);
+    x.fillStyle='#8a8ea3'; x.font='400 28px Outfit, sans-serif'; x.letterSpacing='10px'; x.fillText('KINDRED',cx,cy+118); x.letterSpacing='0px';
+    x.fillStyle='#ebe7ea'; x.font='300 60px Outfit, sans-serif'; x.fillText('I found someone who',W/2,890);
+    x.fillStyle='#2f7bff'; x.font='500 60px Outfit, sans-serif'; x.fillText('thinks like me.',W/2,962);
+    const mi=state.answers.findIndex((a,i)=>a===state.theirs[i]);
+    if(mi>-1){
+      x.fillStyle='#8a8ea3'; x.font='300 30px Outfit, sans-serif'; x.fillText('We both said',W/2,1068);
+      x.fillStyle='#ebe7ea'; x.font='400 40px Outfit, sans-serif'; x.fillText('“'+state.questions[mi].o[state.answers[mi]]+'”',W/2,1124);
+    }
+    x.fillStyle='#d9d5d8'; x.font='300 26px Outfit, sans-serif'; x.letterSpacing='9px';
+    x.fillText('FIND YOUR KINDRED.',W/2,1262); x.letterSpacing='0px';
+  };
+  if(LOGO_IMG.complete) draw(); else LOGO_IMG.onload=draw;
+}
+$('dl').onclick=()=>{ const a=document.createElement('a'); a.download='kindred-card.png'; a.href=$('card').toDataURL('image/png'); a.click(); };
+$('dl').onclick=()=>{ const a=document.createElement('a'); a.download='kindred-card.png'; a.href=$('card').toDataURL('image/png'); a.click(); };
+connectWS();
+</script>
+</body>
+</html>
