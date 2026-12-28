@@ -7,6 +7,7 @@ Matches minds, not photos. This is a real-time anonymous matching app built with
 - **Real matching**: you're paired with another real person, filtered by "I am" and "Match me with".
 - **Country from IP**: each person's country is detected on the server and shown to their match (flag + name). Only the country is shared. The IP address is never stored or sent to anyone.
 - **5 daily questions**: everyone gets the same set each day, rotating from a pool. You can see your match's progress live.
+- **Anonymous chat**: matched strangers can chat while they answer, and after the reveal. You see a typing indicator and an unread badge. Links, @handles, emails and phone numbers are masked as ••• until both people tap Connect, so nobody can skip the mutual-consent step.
 - **Real reveal**: the score comes from both people's actual answers.
 - **Mutual X connect**: handles are only swapped when both people tap Connect.
 - **Next**: skip at any time (button or Esc key). The other person is told and put straight back in the queue. The person you just skipped won't come up again right away.

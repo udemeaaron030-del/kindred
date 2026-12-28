@@ -79,6 +79,19 @@ function countryOf(req) {
   return g && g.country ? g.country : null; // IP itself is never stored
 }
 const cleanHandle = (h) => String(h || '').replace(/^@+/, '').replace(/[^A-Za-z0-9_]/g, '').slice(0, 15);
+
+// Chat stays anonymous: links, @handles, emails and phone numbers are masked until both people connect.
+function cleanChat(raw) {
+  let t = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
+  let masked = false;
+  const mask = (re) => { t = t.replace(re, () => { masked = true; return '•••'; }); };
+  mask(/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g);                 // emails
+  mask(/(https?:\/\/|www\.)\S+/gi);                      // links
+  mask(/\b[\w-]+\.(com|net|org|io|xyz|me|app|co|gg|ly|link|to|tv)\b\S*/gi);
+  mask(/(?<=^|\s)@[A-Za-z0-9_]{2,}/g);                       // @handles
+  mask(/\+?\d[\d\s().-]{7,}\d/g);                          // phone numbers
+  return { text: t, masked };
+}
 const send = (ws, msg) => ws && ws.readyState === 1 && ws.send(JSON.stringify(msg));
 
 /* ---------------- state ---------------- */
@@ -211,6 +224,26 @@ wss.on('connection', (ws, req) => {
         maybeReveal(p);
         break;
       }
+      case 'chat': {
+        if (!p) return;
+        if ((ws.chatTokens = (ws.chatTokens ?? 8) - 1) < 0) return send(ws, { t: 'chat_slow' });
+        const other = p.a === ws ? p.b : p.a;
+        const { text, masked } = cleanChat(m.text);
+        if (!text) return;
+        const connected = p.connect.get(ws) && p.connect.get(other);
+        const out = connected ? String(m.text).trim().slice(0, 300) : text;
+        send(other, { t: 'chat', text: out });
+        send(ws, { t: 'chat_ack', id: m.id, text: out, masked: masked && !connected });
+        break;
+      }
+      case 'typing': {
+        if (!p) return;
+        const now = Date.now();
+        if (now - (ws.lastTyping || 0) < 1500) return;
+        ws.lastTyping = now;
+        send(p.a === ws ? p.b : p.a, { t: 'typing' });
+        break;
+      }
       case 'report': {
         if (!p) return;
         const other = p.a === ws ? p.b : p.a;
@@ -248,7 +281,7 @@ wss.on('connection', (ws, req) => {
 });
 
 // token refill + dead-socket cleanup
-setInterval(() => { for (const c of clients) c.tokens = Math.min(30, c.tokens + 10); }, 1000);
+setInterval(() => { for (const c of clients) { c.tokens = Math.min(30, c.tokens + 10); c.chatTokens = Math.min(8, (c.chatTokens ?? 8) + 2); } }, 1000);
 setInterval(() => {
   for (const c of clients) {
     if (!c.alive) { c.terminate(); continue; }

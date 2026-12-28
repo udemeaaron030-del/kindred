@@ -180,6 +180,24 @@
     padding:12px 18px;border-radius:14px;font-size:14px;z-index:9;transition:transform .35s cubic-bezier(.2,.9,.2,1);box-shadow:0 20px 40px -20px #000;max-width:90vw;text-align:center}
   .toast.on{transform:translate(-50%,0);opacity:1}
   .banner{background:rgba(47,123,255,.12);border:1px solid rgba(47,123,255,.4);color:var(--cream);border-radius:14px;padding:12px 14px;font-size:14px;text-align:center;margin-bottom:10px}
+  .chat{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:440px;background:rgba(6,7,13,.96);backdrop-filter:blur(12px);border:1px solid var(--line);border-bottom:0;border-radius:20px 20px 0 0;z-index:7;box-shadow:0 -20px 40px -20px #000}
+  .chat[hidden]{display:none}
+  .chat-head{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;font-size:13px;color:var(--mute);cursor:pointer;user-select:none}
+  .chat-head b{color:var(--cream);font-weight:500}
+  .chat-head .badge{background:var(--amber);color:#fff;border-radius:99px;font-size:11px;padding:2px 8px;margin-left:8px}
+  .chat-log{max-height:0;overflow-y:auto;transition:max-height .3s ease;padding:0 14px;display:flex;flex-direction:column;gap:6px}
+  .chat.open .chat-log{max-height:210px;padding-bottom:6px}
+  .msg{max-width:80%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap}
+  .msg.me{align-self:flex-end;background:var(--amber);color:#fff;border-bottom-right-radius:4px}
+  .msg.them{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+  .msg.sys{align-self:center;background:none;color:var(--mute);font-size:12px;padding:2px}
+  .chat-typing{font-size:12px;color:var(--mute);padding:0 18px;height:0;overflow:hidden;transition:height .2s}
+  .chat-typing.on{height:18px}
+  .chat-form{display:flex;gap:8px;padding:8px 12px 14px}
+  .chat-form input{flex:1;background:var(--card);border:1px solid var(--line);color:var(--cream);font:inherit;font-size:15px;padding:12px 14px;border-radius:14px;outline:none}
+  .chat-form input:focus{border-color:var(--amber)}
+  .chat-form button{background:var(--amber);color:#fff;border:0;border-radius:14px;padding:0 16px;font:inherit;font-weight:600;cursor:pointer}
+  body.chatting .app{padding-bottom:140px}
   a.btn{display:block;text-align:center;text-decoration:none}
   .rep{background:none;border:0;color:var(--mute);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
   .rep:hover{color:var(--rose)}
@@ -194,6 +212,13 @@
 </head>
 <body>
 <div class="toast" id="toast"></div>
+<div class="chat" id="chat" hidden>
+  <div class="chat-head" id="chat-head"><span>💬 <b>Anonymous chat</b> <span id="chat-who"></span><span class="badge" id="chat-badge" hidden>0</span></span><span id="chat-toggle">Show ▴</span></div>
+  <div class="chat-log" id="chat-log"></div>
+  <div class="chat-typing" id="chat-typing">Stranger is typing…</div>
+  <form class="chat-form" id="chat-form" autocomplete="off"><input id="chat-in" maxlength="300" placeholder="Say something… you're anonymous"><button type="submit">Send</button></form>
+</div>
+
 <div class="modal" id="report-modal">
   <div class="sheet">
     <h3>Report this stranger</h3>
@@ -221,7 +246,7 @@
       <div class="tagline">Find your <b>kindred.</b></div>
     </div>
     <h1>Most apps match faces.<br>We match <em>minds.</em></h1>
-    <p class="sub c">Get paired anonymously with a real stranger. You both answer five questions. If you're kindred, you choose whether to connect on X. If not, hit next. No hard feelings.</p>
+    <p class="sub c">Get paired anonymously with a real stranger. You both answer five questions and can chat anonymously while you do. If you're kindred, you choose whether to connect on X. If not, hit next. No hard feelings.</p>
     <label class="check"><input type="checkbox" id="age"> I'm 18 or older and I'll be kind to the person on the other side.</label>
     <div class="stack">
       <button class="btn primary" id="go-start" disabled>Find my kindred</button>
@@ -385,6 +410,10 @@ function handle(m){
     case 'blocked_device': if(!BLOCKED.includes(m.device)){ BLOCKED.push(m.device); try{ localStorage.setItem('kindred_blocked', JSON.stringify(BLOCKED.slice(-200))); }catch{} } break;
     case 'reported': toast(m.reason==='block' ? 'Blocked. Finding someone new…' : 'Thanks. Reported and blocked. Finding someone new…'); state.phase='searching'; showSearching(); break;
     case 'banned': onBanned(); break;
+    case 'chat': onChat(m); break;
+    case 'chat_ack': onChatAck(m); break;
+    case 'chat_slow': toast('Slow down a little 🙂'); break;
+    case 'typing': onTyping(); break;
   }
 }
 
@@ -410,11 +439,12 @@ $('go-match').onclick = () => {
 };
 function find(){ if(state.phase==='banned') return; state.phase='searching'; showSearching(); sendMsg({ t:'find', ...state.me, handle: state.handle, device: DEVICE, blocked: BLOCKED }); }
 function next(){ if(!state.handle || state.phase==='banned') return; state.phase='searching'; showSearching(); sendMsg({ t:'next' }); }
-$('cancel').onclick = () => { sendMsg({t:'cancel'}); state.phase='idle'; show('s-about'); };
+$('cancel').onclick = () => { sendMsg({t:'cancel'}); state.phase='idle'; chatOn(false); show('s-about'); };
 document.addEventListener('click', e => { if (e.target.closest('[data-next]')) next(); });
-document.addEventListener('keydown', e => { if (e.key==='Escape' && ['matched','waiting','revealed','searching'].includes(state.phase)) next(); });
+document.addEventListener('keydown', e => { if (e.key==='Escape' && document.activeElement!==$('chat-in') && ['matched','waiting','revealed','searching'].includes(state.phase)) next(); });
 
 function showSearching(){
+  chatOn(false);
   show('s-match');
   $('match-title').textContent = 'Finding someone who thinks like you';
   const n = Number($('online').textContent) || 1;
@@ -425,6 +455,7 @@ function showSearching(){
 function onMatched(m){
   state.phase='matched'; state.partnerCountry=m.partnerCountry; state.questions=m.questions;
   state.qi=0; state.answers=[]; state.theirs=[]; state.partnerDone=0;
+  chatReset(); chatOn(true); setOpen(false);
   $('match-title').innerHTML = `Paired with a stranger from ${flag(m.partnerCountry)} ${esc(cname(m.partnerCountry))}`;
   $('match-status').textContent = 'Five questions. Answer honestly.';
   $('q-flag').textContent = flag(m.partnerCountry);
@@ -507,6 +538,7 @@ function onPartnerWants(){
 }
 function onConnected(h){
   state.phase='connected';
+  addMsg('sys','You both connected. You can share anything now.');
   if(!$('s-connect').classList.contains('on')) doConnect(), state.phase='connected';
   const them=$('h-them'); them.classList.remove('blur'); them.textContent='@'+h;
   $('c-title').innerHTML="It's mutual. 🔥";
@@ -519,6 +551,7 @@ function onConnected(h){
 
 /* ---------- partner left ---------- */
 function onPartnerLeft(){
+  if(state.phase!=='idle') addMsg('sys','Stranger left the chat.');
   if(state.phase==='connected' || state.phase==='idle') return;
   if(state.phase==='revealed' || state.phase==='connecting'){
     toast('They moved on. No hard feelings.');
@@ -534,6 +567,26 @@ function onPartnerLeft(){
 }
 $('back-from-share').onclick=()=>show(state.prevScreen);
 
+
+/* ---------- anonymous chat ---------- */
+let unread=0, typingT=null, lastTypingSent=0;
+function chatOn(on){ $('chat').hidden=!on; document.body.classList.toggle('chatting',on); }
+function chatReset(){ $('chat-log').innerHTML=''; unread=0; $('chat-badge').hidden=true; $('chat-typing').classList.remove('on');
+  $('chat-who').textContent = state.partnerCountry ? `· ${flag(state.partnerCountry)} ${cname(state.partnerCountry)}` : '';
+  addMsg('sys','You can chat while you answer. Links, @handles and numbers stay hidden until you both connect.'); }
+function addMsg(kind,text){ const d=document.createElement('div'); d.className='msg '+kind; d.textContent=text; const log=$('chat-log'); log.appendChild(d); log.scrollTop=log.scrollHeight; }
+function setOpen(open){ $('chat').classList.toggle('open',open); $('chat-toggle').textContent=open?'Hide ▾':'Show ▴'; if(open){ unread=0; $('chat-badge').hidden=true; const l=$('chat-log'); l.scrollTop=l.scrollHeight; } }
+$('chat-head').onclick=()=>setOpen(!$('chat').classList.contains('open'));
+$('chat-in').addEventListener('focus',()=>setOpen(true));
+$('chat-in').addEventListener('input',()=>{ const n=Date.now(); if(n-lastTypingSent>1500){ lastTypingSent=n; sendMsg({t:'typing'}); } });
+$('chat-form').onsubmit=e=>{ e.preventDefault(); const v=$('chat-in').value.trim(); if(!v) return; sendMsg({t:'chat',text:v}); $('chat-in').value=''; };
+function onChat(m){
+  $('chat-typing').classList.remove('on'); addMsg('them',m.text);
+  if(!$('chat').classList.contains('open')){ unread++; $('chat-badge').textContent=unread; $('chat-badge').hidden=false; }
+}
+function onChatAck(m){ addMsg('me',m.text); if(m.masked) addMsg('sys','Contact info is hidden until you both connect.'); }
+function onTyping(){ $('chat-typing').classList.add('on'); clearTimeout(typingT); typingT=setTimeout(()=>$('chat-typing').classList.remove('on'),2500); }
+
 /* ---------- report / block ---------- */
 document.addEventListener('click', e => { if (e.target.closest('[data-report]')) $('report-modal').classList.add('on'); });
 $('report-cancel').onclick = () => $('report-modal').classList.remove('on');
@@ -543,6 +596,7 @@ document.querySelectorAll('#report-modal [data-reason]').forEach(b => b.onclick 
   sendMsg({ t:'report', reason: b.dataset.reason });
 });
 function onBanned(){
+  chatOn(false);
   state.phase='banned'; show('s-match');
   $('match-title').textContent='Taking a break';
   $('match-status').textContent='A few people reported recent chats, so matching is paused for 24 hours. Be kind to the person on the other side.';
