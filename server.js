@@ -24,7 +24,7 @@ const POOL = {
     { q: "Success to you looks like…", o: ["Freedom with my time", "Taking care of family", "Building something that lasts", "Peace of mind"] },
   ],
   Fun: [
-    { q: "Jollof or fried rice? Defend yourself.", o: ["Jollof, no debate", "Fried rice, respectfully", "Whichever is hot", "I'm here for the chicken"] },
+    { q: "Pineapple on pizza? Defend yourself.", o: ["Yes, and I'm proud", "Absolutely not", "Only if someone else orders", "I don't even like pizza"] },
     { q: "Perfect Friday night?", o: ["Out with the gang", "Home, movie, food", "Building till 3am", "Somewhere new, no plan"] },
     { q: "Your phone is at 2%. Last app you open?", o: ["X", "WhatsApp", "Music", "Maps, I'm lost"] },
     { q: "Pick a superpower.", o: ["Read minds", "Teleport", "Pause time", "Never need sleep"] },
