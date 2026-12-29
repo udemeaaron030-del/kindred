@@ -1,0 +1,16 @@
+<svg width="680" height="580" viewBox="0 0 680 580" xmlns="http://www.w3.org/2000/svg" aria-label="Kindred">
+  <defs>
+    <linearGradient id="kw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f1ebe8"/><stop offset="1" stop-color="#b9b3bd"/></linearGradient>
+    <linearGradient id="kb" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8cff"/><stop offset=".55" stop-color="#0a5cf0"/><stop offset="1" stop-color="#02134a"/></linearGradient>
+    <linearGradient id="kr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ece7e8"/><stop offset=".4" stop-color="#dfe0f0"/><stop offset=".7" stop-color="#5b8dff"/><stop offset="1" stop-color="#0a4fe6"/></linearGradient>
+    <linearGradient id="kt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f8a96"/><stop offset="1" stop-color="#cfcad0"/></linearGradient>
+    <radialGradient id="kh2" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#4aa0ff"/><stop offset="1" stop-color="#0a5ae8"/></radialGradient>
+    <radialGradient id="kh1" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#c8c2c6"/></radialGradient>
+  </defs>
+  <g class="k-arm"><path d="M170 432 C235 335 300 240 378 192 C402 177 425 170 452 170 L600 170 C546 250 482 330 405 346 L302 346 C258 372 214 402 170 432 Z" fill="url(#kb)"/></g>
+  <g class="k-body"><path d="M48 168 L185 168 C240 168 276 206 293 262 C230 340 150 440 48 548 Z" fill="url(#kw)"/></g>
+  <g class="k-tri"><path d="M206 420 L278 552 L118 552 Z" fill="url(#kt)"/></g>
+  <g class="k-leg"><path d="M46 552 C140 440 240 342 345 342 C420 342 455 385 505 435 L634 552 L420 552 C385 503 342 442 288 426 C252 416 228 416 206 420 C172 442 142 482 114 552 Z" fill="url(#kr)"/></g>
+  <circle class="k-h1" cx="185" cy="90" r="62" fill="url(#kh1)"/>
+  <circle class="k-h2" cx="408" cy="92" r="62" fill="url(#kh2)"/>
+</svg>
