@@ -23,7 +23,7 @@ To test, open two browser windows (different ?ip values) and pair them. Never en
 - WS messages, client → server: `find {me, with, handle, device, blocked}`, `answer {qi, a}`, `chat {text}`, `typing`, `connect`, `next`, `cancel`, `report {reason}`.
 - Server → client: `hello`, `online`, `searching`, `matched {partnerCountry, questions}`, `partner_progress`, `reveal {score, kindred, mine, theirs}`, `chat`, `chat_ack`, `typing`, `partner_wants_connect`, `connected {handle}`, `partner_left`, `blocked_device`, `reported`, `banned`, `error`.
 - Matching: gender prefs (`me` m/w/x, `with` m/w/any), no instant rematch with your last partner, never rematch blocked devices.
-- Questions: 5 per day (Deep, Values, Fun, Deep, Values), rotated from `POOL` by date, so everyone gets the same set that day.
+- Questions: 150 in `questions.js` (50 each Deep/Values/Fun). Every pair gets a random 5 (2+2+1 across categories, random order, shuffled options; same set and order for both people). Each connection's last 50 questions are skipped. History resets on page refresh.
 - Score: `SCORE[matches]` = 12/31/49/68/84/97. Kindred means 3+ matching answers.
 - Chat: `cleanChat()` masks links, @handles, emails and phone numbers as ••• until both people have connected (protects the mutual-consent step). Rate limited.
 - Safety: report reasons (harassment/spam/underage/hate/other) plus block-only. 3 distinct reporters in 24h trigger a 24h pause. Device ID and blocks live in localStorage.

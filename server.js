@@ -5,40 +5,16 @@ const http = require('http');
 const express = require('express');
 const { WebSocketServer } = require('ws');
 const geoip = require('geoip-lite');
+const { pickQuestions } = require('./questions');
 
 const PORT = process.env.PORT || 3000;
 const ALLOW_IP_OVERRIDE = process.env.ALLOW_IP_OVERRIDE === '1'; // local testing only
 
-/* ---------------- daily questions ---------------- */
-const POOL = {
-  Deep: [
-    { q: "It's 2am and you can't sleep. What's on your mind?", o: ["The future", "Someone from my past", "An idea I need to build", "Nothing. I'm at peace"] },
-    { q: "What do people usually get wrong about you?", o: ["They think I'm cold", "They think I'm loud", "They think I have it all together", "Honestly, nothing"] },
-    { q: "What are you most scared of?", o: ["Being ordinary", "Being alone", "Wasting my time", "Losing the people I love"] },
-    { q: "When things fall apart, you…", o: ["Go quiet and fix it alone", "Call my people", "Pray or reflect", "Pretend I'm fine"] },
-  ],
-  Values: [
-    { q: "Pick one, forever.", o: ["Broke and free", "Rich and bored", "Famous and watched", "Unknown and happy"] },
-    { q: "How do you show love?", o: ["Showing up", "Saying it out loud", "Doing things for them", "Remembering small details"] },
-    { q: "What matters most in a person?", o: ["Loyalty", "Ambition", "Kindness", "Honesty, even when it hurts"] },
-    { q: "Success to you looks like…", o: ["Freedom with my time", "Taking care of family", "Building something that lasts", "Peace of mind"] },
-  ],
-  Fun: [
-    { q: "Pineapple on pizza? Defend yourself.", o: ["Yes, and I'm proud", "Absolutely not", "Only if someone else orders", "I don't even like pizza"] },
-    { q: "Perfect Friday night?", o: ["Out with the gang", "Home, movie, food", "Building till 3am", "Somewhere new, no plan"] },
-    { q: "Your phone is at 2%. Last app you open?", o: ["X", "WhatsApp", "Music", "Maps, I'm lost"] },
-    { q: "Pick a superpower.", o: ["Read minds", "Teleport", "Pause time", "Never need sleep"] },
-  ],
-};
-const SHAPE = ['Deep', 'Values', 'Fun', 'Deep', 'Values'];
-function todaysQuestions() {
-  const day = Math.floor(Date.now() / 86400000);
-  const used = { Deep: 0, Values: 0, Fun: 0 };
-  return SHAPE.map((type) => {
-    const list = POOL[type];
-    const item = list[(day + used[type]++ * 2) % list.length];
-    return { type, ...item };
-  });
+/* ---------------- questions ---------------- */
+const SEEN_LIMIT = 50; // remember this many recent questions per person, so rematches stay fresh
+function rememberQuestions(ws, questions) {
+  for (const { q } of questions) { ws.seen.delete(q); ws.seen.add(q); }
+  for (const q of ws.seen) { if (ws.seen.size <= SEEN_LIMIT) break; ws.seen.delete(q); }
 }
 const SCORE = [12, 31, 49, 68, 84, 97];
 
@@ -128,14 +104,15 @@ function tryMatch(ws) {
   }
   leaveQueue(partner);
   leaveQueue(ws);
-  const questions = todaysQuestions();
+  const questions = pickQuestions(new Set([...ws.seen, ...partner.seen]));
+  rememberQuestions(ws, questions);
+  rememberQuestions(partner, questions);
   const pair = { a: ws, b: partner, questions, answers: new Map([[ws, []], [partner, []]]), connect: new Map(), revealed: false };
   ws.pair = partner.pair = pair;
   ws.lastPartner = partner.id;
   partner.lastPartner = ws.id;
-  const qs = questions.map(({ type, q, o }) => ({ type, q, o }));
-  send(ws, { t: 'matched', partnerCountry: partner.country, questions: qs });
-  send(partner, { t: 'matched', partnerCountry: ws.country, questions: qs });
+  send(ws, { t: 'matched', partnerCountry: partner.country, questions });
+  send(partner, { t: 'matched', partnerCountry: ws.country, questions });
 }
 
 function maybeReveal(pair) {
@@ -177,6 +154,7 @@ wss.on('connection', (ws, req) => {
   ws.tokens = 30;
   ws.device = null;
   ws.blocked = new Set();
+  ws.seen = new Set(); // recent question texts
   clients.add(ws);
   send(ws, { t: 'hello', country: ws.country, online: clients.size });
   broadcastOnline();
